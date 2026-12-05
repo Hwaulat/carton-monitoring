@@ -43,16 +43,27 @@ export interface ConveyorStatusEvent {
   sourceEventId: string;
 }
 
-export interface CartonCountEvent {
+export interface CartonSpecification {
+  cartonSize: string;
+  product: string;
+  unitsPerCarton: number;
+}
+
+export interface CartonCountEvent extends CartonSpecification {
   id: string;
   countingPointId: string;
   conveyorId: string;
   timestamp: string;
-  counterValue: number; // cumulative counter
+  counterValue: number | null; // cumulative sensor counter, if available
   increment: number; // validated delta
   isReset?: boolean;
   sourceEventId: string;
 }
+
+export type CartonCountInput = Pick<
+  CartonCountEvent,
+  "conveyorId" | "timestamp" | "increment" | "cartonSize" | "product" | "unitsPerCarton"
+>;
 
 export interface Checkpoint {
   id: string;
@@ -63,7 +74,7 @@ export interface Checkpoint {
   effectiveFrom: string;
 }
 
-export interface CartonMapping {
+export interface CartonMapping extends Partial<CartonSpecification> {
   tagId: string;
   cartonId: string;
   sku?: string;
@@ -120,16 +131,6 @@ export interface AreaAvailabilityResult {
   isProvisional: boolean;
 }
 
-export interface LineStopInterval {
-  id: string;
-  conveyorId: string;
-  stopAt: string;
-  restartAt: string | null;
-  durationMinutes: number;
-  status: "Open" | "Closed";
-  inScheduleMinutes: number;
-}
-
 export interface TimelineSegment {
   startMs: number;
   endMs: number;
@@ -141,7 +142,6 @@ export interface CartonTraceEvent {
   tagId: string;
   cartonId: string | null;
   eventTime: string;
-  timeSource: "first_seen_at" | "saved_at";
   syncedAt: string;
   operatorNik: string;
   operatorName: string;
@@ -155,10 +155,9 @@ export interface CartonTraceabilityResult {
   query: string;
   tagId: string;
   cartonId: string | null;
+  cartonSize: string | null;
   lastScanTime: string | null;
   lastScannedLocation: string; // "Unknown" if latest scan has no location
-  lastKnownLocation: string | null;
-  lastKnownLocationTime: string | null;
   lastOperator: string | null;
   totalScans: number;
   history: CartonTraceEvent[];

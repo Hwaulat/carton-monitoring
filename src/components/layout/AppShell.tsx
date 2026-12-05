@@ -1,19 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import {
   Activity,
   BarChart3,
-  Box,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Cpu,
   History,
   LayoutDashboard,
   Menu,
   Moon,
   QrCode,
-  Settings,
   Sun,
   User,
 } from "lucide-react";
@@ -23,14 +20,13 @@ import { cn } from "@/lib/utils";
 
 interface NavItem {
   label: string;
-  to: string;
+  to: NonNullable<LinkProps["to"]>;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const MAIN_NAV: NavItem[] = [
   { label: "Dashboard", to: "/", icon: LayoutDashboard },
   { label: "OEE Availability", to: "/oee", icon: Activity },
-  { label: "Conveyor Timeline", to: "/line-operation", icon: Clock },
   { label: "Carton Counting", to: "/carton-counting", icon: BarChart3 },
 ];
 
@@ -39,18 +35,12 @@ const TRACKING_NAV: NavItem[] = [
   { label: "Scan Transactions", to: "/scan-transactions", icon: History },
 ];
 
-const CONFIG_NAV: NavItem[] = [
-  { label: "Settings & Mapping", to: "/settings", icon: Settings },
-];
-
 const ROUTE_TITLES: Record<string, string[]> = {
   "/": ["Home", "Dashboard"],
   "/oee": ["Home", "OEE Monitoring", "Availability"],
-  "/line-operation": ["Home", "OEE Monitoring", "Conveyor Timeline"],
   "/carton-counting": ["Home", "OEE Monitoring", "Carton Counting"],
   "/carton-tracking": ["Home", "Carton Tracking", "Traceability"],
   "/scan-transactions": ["Home", "Carton Tracking", "Scan Transactions"],
-  "/settings": ["Home", "Configuration", "Settings & Mapping"],
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -94,7 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 "flex items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium transition-colors",
                 active
                   ? "bg-[#e65353] text-white shadow-sm"
-                  : "text-slate-300 hover:bg-white/8 hover:text-white"
+                  : "text-slate-300 hover:bg-white/8 hover:text-white",
               )}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -121,18 +111,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-800 bg-[#22262e] text-slate-200 transition-all duration-200 lg:static",
           collapsed ? "w-[64px]" : "w-[225px]",
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}
       >
         {/* Brand Header */}
-        <div className="flex h-12 items-center justify-between border-b border-slate-800 px-3">
-          <Link to="/" className="flex items-center gap-2 overflow-hidden">
-            <Box className="h-5 w-5 shrink-0 text-[#e53935]" />
-            {!collapsed && (
-              <span className="truncate text-[15px] font-extrabold tracking-wide text-[#e53935]">
-                CARTON<span className="text-slate-100">OEE</span>
-              </span>
+        <div className="flex h-12 items-center border-b border-slate-800 px-3">
+          <Link
+            to="/"
+            aria-label="AJINOMOTO"
+            title={collapsed ? "AJINOMOTO" : undefined}
+            className={cn(
+              "flex w-full items-center text-[15px] font-extrabold tracking-wider text-[#ff6262]",
+              collapsed && "justify-center",
             )}
+          >
+            {collapsed ? "A" : "AJINOMOTO"}
           </Link>
         </div>
 
@@ -140,7 +133,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex-1 overflow-y-auto py-3">
           {renderNavGroup(MAIN_NAV)}
           {renderNavGroup(TRACKING_NAV, "CARTON TRACKING")}
-          {renderNavGroup(CONFIG_NAV, "CONFIGURATION")}
         </div>
 
         {/* Bottom Collapse Toggle */}
@@ -185,16 +177,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <label className="hidden cursor-pointer items-center gap-1.5 text-xs text-slate-500 md:flex dark:text-slate-400">
-              <input
-                type="checkbox"
-                checked={includeDemo}
-                onChange={(e) => setIncludeDemo(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-400 accent-indigo-600"
-              />
-              <span>Include Demo Scans</span>
-            </label>
-
             <span className="font-mono text-sm font-semibold tracking-wider text-slate-700 tabular-nums dark:text-slate-200">
               {clock}
             </span>
@@ -223,7 +205,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {idx > 0 && <span className="text-slate-400">/</span>}
                 <span
                   className={cn(
-                    idx === breadcrumbs.length - 1 && "font-medium text-slate-700 dark:text-slate-200"
+                    idx === breadcrumbs.length - 1 &&
+                      "font-medium text-slate-700 dark:text-slate-200",
                   )}
                 >
                   {crumb}
@@ -231,10 +214,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </React.Fragment>
             ))}
           </div>
-          <div className="flex items-center gap-2 text-[11px]">
-            <span>Last update:</span>
-            <span className="font-mono font-medium text-slate-700 dark:text-slate-300">
-              {formatDateTime(lastUpdatedAt)}
+          <div className="flex flex-wrap items-center gap-3 text-[11px]">
+            <label className="flex cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={includeDemo}
+                onChange={(e) => setIncludeDemo(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-400 accent-indigo-600"
+              />
+              <span>Include Demo Scans</span>
+            </label>
+            <span>
+              Last update{" "}
+              <time
+                className="font-mono font-medium text-slate-700 dark:text-slate-300"
+                dateTime={lastUpdatedAt}
+              >
+                {formatDateTime(lastUpdatedAt)}
+              </time>
             </span>
           </div>
         </div>

@@ -1,15 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { DataTable, type ColumnDef } from "@/components/dashboard/DataTable";
 import { TimeRangeFilter } from "@/components/dashboard/TimeRangeFilter";
 import { exportToCsv, formatPct } from "@/lib/formatters";
@@ -66,9 +58,9 @@ function OeeAvailabilityPage() {
     () =>
       rows.map((r) => ({
         name: r.code,
-        availability: r.availabilityPct ?? 0,
+        availability: r.availabilityPct,
       })),
-    [rows]
+    [rows],
   );
 
   const columns: ColumnDef<ConveyorAvailRow>[] = [
@@ -190,7 +182,12 @@ function OeeAvailabilityPage() {
                   fontSize: "12px",
                 }}
               />
-              <Bar dataKey="availability" name="Availability (%)" fill="#4f75f5" radius={[3, 3, 0, 0]} />
+              <Bar
+                dataKey="availability"
+                name="Availability (%)"
+                fill="#4f75f5"
+                radius={[3, 3, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -204,7 +201,16 @@ function OeeAvailabilityPage() {
         onExport={(filtered) =>
           exportToCsv(
             "conveyor-availability.csv",
-            ["Code", "Conveyor", "Area", "Planned (min)", "Operating (min)", "Downtime (min)", "Coverage (%)", "Availability (%)"],
+            [
+              "Code",
+              "Conveyor",
+              "Area",
+              "Planned (min)",
+              "Operating (min)",
+              "Downtime (min)",
+              "Coverage (%)",
+              "Availability (%)",
+            ],
             filtered.map((r) => [
               r.code,
               r.name,
@@ -214,7 +220,7 @@ function OeeAvailabilityPage() {
               r.downtimeMinutes,
               r.coveragePct,
               r.availabilityPct ?? "N/A",
-            ])
+            ]),
           )
         }
       />

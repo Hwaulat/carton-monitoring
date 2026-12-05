@@ -136,7 +136,7 @@ export function DataTable<T>({
                     className={cn(
                       "px-2.5 py-2 font-semibold whitespace-nowrap",
                       col.align === "right" && "text-right",
-                      col.align === "center" && "text-center"
+                      col.align === "center" && "text-center",
                     )}
                   >
                     {isSortable ? (
@@ -162,7 +162,9 @@ export function DataTable<T>({
                   </th>
                 );
               })}
-              {renderActions && <th className="px-2.5 py-2 text-center font-semibold">{actionsHeader}</th>}
+              {renderActions && (
+                <th className="px-2.5 py-2 text-center font-semibold">{actionsHeader}</th>
+              )}
             </tr>
 
             {/* Inline per-column filter row (matches Image 1, 3, 4) */}
@@ -216,7 +218,7 @@ export function DataTable<T>({
                           "px-2.5 py-2 text-slate-700 dark:text-slate-200",
                           col.align === "right" && "text-right tabular-nums",
                           col.align === "center" && "text-center",
-                          col.className
+                          col.className,
                         )}
                       >
                         {col.render ? col.render(row, rowNum) : col.accessor(row)}

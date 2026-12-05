@@ -1,6 +1,6 @@
 import { Calendar, Clock, RefreshCw } from "lucide-react";
 import { useMonitoring } from "@/lib/monitoring-context";
-import { formatDateTime } from "@/lib/formatters";
+import { formatDateTimeWib, getWibDayRange } from "@/lib/formatters";
 
 interface TimeRangeFilterProps {
   selectedAreaId?: string;
@@ -9,6 +9,7 @@ interface TimeRangeFilterProps {
   onConveyorChange?: (conveyorId: string) => void;
   showAreaFilter?: boolean;
   showConveyorFilter?: boolean;
+  showDateFilter?: boolean;
 }
 
 const PRESET_RANGES = [
@@ -36,14 +37,18 @@ export function TimeRangeFilter({
   onConveyorChange,
   showAreaFilter = false,
   showConveyorFilter = false,
+  showDateFilter = false,
 }: TimeRangeFilterProps) {
-  const { periodStart, periodEnd, setPeriodRange, refreshData, areas, conveyors } =
-    useMonitoring();
+  const { periodStart, periodEnd, setPeriodRange, refreshData, areas, conveyors } = useMonitoring();
+  const isPreset = PRESET_RANGES.some(
+    (range) => range.start === periodStart && range.end === periodEnd,
+  );
+  const selectedDate = formatDateTimeWib(periodStart).slice(0, 10);
+  const fullDay = getWibDayRange(selectedDate).join("|");
+  const periodValue = `${periodStart}|${periodEnd}`;
 
   const filteredConveyors =
-    selectedAreaId === "ALL"
-      ? conveyors
-      : conveyors.filter((c) => c.areaId === selectedAreaId);
+    selectedAreaId === "ALL" ? conveyors : conveyors.filter((c) => c.areaId === selectedAreaId);
 
   return (
     <div className="rounded-md border border-slate-200 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-[#1c2028]">
@@ -57,25 +62,45 @@ export function TimeRangeFilter({
           <div className="flex items-center gap-2 rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-[#14171d] dark:text-slate-200">
             <Calendar className="h-3.5 w-3.5 text-slate-400" />
             <span className="font-mono tabular-nums">
-              {formatDateTime(periodStart)} - {formatDateTime(periodEnd)}
+              {formatDateTimeWib(periodStart)} – {formatDateTimeWib(periodEnd)} WIB
             </span>
           </div>
 
           <select
             aria-label="Period preset"
-            value={`${periodStart}|${periodEnd}`}
+            value={periodValue}
             onChange={(e) => {
               const [s, en] = e.target.value.split("|");
               if (s && en) setPeriodRange(s, en);
             }}
             className="rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-[#14171d] dark:text-slate-200"
           >
+            {!isPreset && (!showDateFilter || periodValue !== fullDay) && (
+              <option value={periodValue}>Selected date</option>
+            )}
             {PRESET_RANGES.map((p) => (
               <option key={p.label} value={`${p.start}|${p.end}`}>
                 {p.label}
               </option>
             ))}
+            {showDateFilter && <option value={fullDay}>Full day ({selectedDate})</option>}
           </select>
+
+          {showDateFilter && (
+            <label className="flex items-center gap-2 text-xs">
+              <span>Count date (WIB)</span>
+              <input
+                type="date"
+                value={selectedDate}
+                max="9999-12-31"
+                onChange={(event) => {
+                  const date = event.target.value;
+                  if (date && event.target.validity.valid) setPeriodRange(...getWibDayRange(date));
+                }}
+                className="rounded border border-slate-200 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-[#14171d]"
+              />
+            </label>
+          )}
 
           {showAreaFilter && onAreaChange && (
             <select

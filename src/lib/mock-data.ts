@@ -2,12 +2,12 @@ import type {
   Area,
   CartonCountEvent,
   CartonMapping,
+  CartonSpecification,
   Checkpoint,
   Conveyor,
   ConveyorStatusEvent,
   ScanTransaction,
   ScanTransactionItem,
-  ScheduleInterval,
   WorkingSchedule,
 } from "./types";
 
@@ -143,24 +143,6 @@ export const INITIAL_SCHEDULES: WorkingSchedule[] = INITIAL_CONVEYORS.map((c) =>
   endTime: "15:00",
   effectiveFrom: "2026-01-01",
 }));
-
-export function getScheduleIntervalsForPeriod(
-  conveyorId: string,
-  periodStartMs: number,
-  periodEndMs: number
-): ScheduleInterval[] {
-  const sched = INITIAL_SCHEDULES.find((s) => s.conveyorId === conveyorId);
-  if (!sched) return [];
-
-  // Build Shift 1 interval for 2026-12-05 (07:00 - 15:00 +07:00)
-  const shiftStart = new Date("2026-12-05T07:00:00+07:00").getTime();
-  const shiftEnd = new Date("2026-12-05T15:00:00+07:00").getTime();
-
-  const startMs = Math.max(periodStartMs, shiftStart);
-  const endMs = Math.min(periodEndMs, shiftEnd);
-  if (endMs <= startMs) return [];
-  return [{ startMs, endMs }];
-}
 
 export const INITIAL_STATUS_EVENTS: ConveyorStatusEvent[] = [
   // CV-A01: Running with one 22-min stop
@@ -347,48 +329,57 @@ export const INITIAL_STATUS_EVENTS: ConveyorStatusEvent[] = [
   },
 ];
 
-// Hourly carton passing events across conveyors
+const demoCartons = {
+  msg250g: { cartonSize: "360 × 240 × 160 mm", product: "SKU-MSG-250G", unitsPerCarton: 24 },
+  spicy500g: { cartonSize: "400 × 265 × 190 mm", product: "SKU-SPICY-500G", unitsPerCarton: 12 },
+  chicken500g: { cartonSize: "400 × 265 × 190 mm", product: "SKU-CHICK-500G", unitsPerCarton: 12 },
+  beef1kg: { cartonSize: "450 × 300 × 220 mm", product: "SKU-BEEF-1KG", unitsPerCarton: 10 },
+} satisfies Record<string, CartonSpecification>;
+
+// Hourly counts for batches of cartons with the same size and product.
+// prettier-ignore
 export const INITIAL_CARTON_EVENTS: CartonCountEvent[] = [
   // Area A (CV-A01 -> CV-A02 exit)
-  { id: "cnt-1", countingPointId: "cp-cnt-a1", conveyorId: "conv-a1", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 320, increment: 320, sourceEventId: "CNT-A1-07" },
-  { id: "cnt-2", countingPointId: "cp-cnt-a1", conveyorId: "conv-a1", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 590, increment: 270, sourceEventId: "CNT-A1-08" },
-  { id: "cnt-3", countingPointId: "cp-cnt-a1", conveyorId: "conv-a1", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 940, increment: 350, sourceEventId: "CNT-A1-09" },
-  { id: "cnt-4", countingPointId: "cp-cnt-a1", conveyorId: "conv-a1", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1290, increment: 350, sourceEventId: "CNT-A1-10" },
-  { id: "cnt-5", countingPointId: "cp-cnt-a1", conveyorId: "conv-a1", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1470, increment: 180, sourceEventId: "CNT-A1-11" },
+  { id: "cnt-1", countingPointId: "cp-cnt-a1", conveyorId: "conv-a1", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 320, increment: 320, sourceEventId: "CNT-A1-07", ...demoCartons.msg250g },
+  { id: "cnt-2", countingPointId: "cp-cnt-a1", conveyorId: "conv-a1", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 590, increment: 270, sourceEventId: "CNT-A1-08", ...demoCartons.msg250g },
+  { id: "cnt-3", countingPointId: "cp-cnt-a1", conveyorId: "conv-a1", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 940, increment: 350, sourceEventId: "CNT-A1-09", ...demoCartons.msg250g },
+  { id: "cnt-4", countingPointId: "cp-cnt-a1", conveyorId: "conv-a1", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1290, increment: 350, sourceEventId: "CNT-A1-10", ...demoCartons.msg250g },
+  { id: "cnt-5", countingPointId: "cp-cnt-a1", conveyorId: "conv-a1", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1470, increment: 180, sourceEventId: "CNT-A1-11", ...demoCartons.msg250g },
 
-  { id: "cnt-6", countingPointId: "cp-cnt-a2", conveyorId: "conv-a2", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 318, increment: 318, sourceEventId: "CNT-A2-07" },
-  { id: "cnt-7", countingPointId: "cp-cnt-a2", conveyorId: "conv-a2", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 586, increment: 268, sourceEventId: "CNT-A2-08" },
-  { id: "cnt-8", countingPointId: "cp-cnt-a2", conveyorId: "conv-a2", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 932, increment: 346, sourceEventId: "CNT-A2-09" },
-  { id: "cnt-9", countingPointId: "cp-cnt-a2", conveyorId: "conv-a2", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1280, increment: 348, sourceEventId: "CNT-A2-10" },
-  { id: "cnt-10", countingPointId: "cp-cnt-a2", conveyorId: "conv-a2", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1458, increment: 178, sourceEventId: "CNT-A2-11" },
+  { id: "cnt-6", countingPointId: "cp-cnt-a2", conveyorId: "conv-a2", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 318, increment: 318, sourceEventId: "CNT-A2-07", ...demoCartons.msg250g },
+  { id: "cnt-7", countingPointId: "cp-cnt-a2", conveyorId: "conv-a2", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 586, increment: 268, sourceEventId: "CNT-A2-08", ...demoCartons.msg250g },
+  { id: "cnt-8", countingPointId: "cp-cnt-a2", conveyorId: "conv-a2", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 932, increment: 346, sourceEventId: "CNT-A2-09", ...demoCartons.msg250g },
+  { id: "cnt-9", countingPointId: "cp-cnt-a2", conveyorId: "conv-a2", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1280, increment: 348, sourceEventId: "CNT-A2-10", ...demoCartons.msg250g },
+  { id: "cnt-10", countingPointId: "cp-cnt-a2", conveyorId: "conv-a2", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1458, increment: 178, sourceEventId: "CNT-A2-11", ...demoCartons.msg250g },
 
   // Area B (CV-B01 -> CV-B02 -> CV-B03 exit)
-  { id: "cnt-11", countingPointId: "cp-cnt-b1", conveyorId: "conv-b1", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 280, increment: 280, sourceEventId: "CNT-B1-07" },
-  { id: "cnt-12", countingPointId: "cp-cnt-b1", conveyorId: "conv-b1", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 570, increment: 290, sourceEventId: "CNT-B1-08" },
-  { id: "cnt-13", countingPointId: "cp-cnt-b1", conveyorId: "conv-b1", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 880, increment: 310, sourceEventId: "CNT-B1-09" },
-  { id: "cnt-14", countingPointId: "cp-cnt-b1", conveyorId: "conv-b1", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1140, increment: 260, sourceEventId: "CNT-B1-10" },
-  { id: "cnt-15", countingPointId: "cp-cnt-b1", conveyorId: "conv-b1", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1295, increment: 155, sourceEventId: "CNT-B1-11" },
+  { id: "cnt-11", countingPointId: "cp-cnt-b1", conveyorId: "conv-b1", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 280, increment: 280, sourceEventId: "CNT-B1-07", ...demoCartons.spicy500g },
+  { id: "cnt-12", countingPointId: "cp-cnt-b1", conveyorId: "conv-b1", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 570, increment: 290, sourceEventId: "CNT-B1-08", ...demoCartons.spicy500g },
+  { id: "cnt-13", countingPointId: "cp-cnt-b1", conveyorId: "conv-b1", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 880, increment: 310, sourceEventId: "CNT-B1-09", ...demoCartons.spicy500g },
+  { id: "cnt-14", countingPointId: "cp-cnt-b1", conveyorId: "conv-b1", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1140, increment: 260, sourceEventId: "CNT-B1-10", ...demoCartons.spicy500g },
+  { id: "cnt-15", countingPointId: "cp-cnt-b1", conveyorId: "conv-b1", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1295, increment: 155, sourceEventId: "CNT-B1-11", ...demoCartons.spicy500g },
 
-  { id: "cnt-16", countingPointId: "cp-cnt-b2", conveyorId: "conv-b2", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 278, increment: 278, sourceEventId: "CNT-B2-07" },
-  { id: "cnt-17", countingPointId: "cp-cnt-b2", conveyorId: "conv-b2", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 565, increment: 287, sourceEventId: "CNT-B2-08" },
-  { id: "cnt-18", countingPointId: "cp-cnt-b2", conveyorId: "conv-b2", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 874, increment: 309, sourceEventId: "CNT-B2-09" },
-  { id: "cnt-19", countingPointId: "cp-cnt-b2", conveyorId: "conv-b2", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1132, increment: 258, sourceEventId: "CNT-B2-10" },
-  { id: "cnt-20", countingPointId: "cp-cnt-b2", conveyorId: "conv-b2", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1205, increment: 73, sourceEventId: "CNT-B2-11" },
+  { id: "cnt-16", countingPointId: "cp-cnt-b2", conveyorId: "conv-b2", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 278, increment: 278, sourceEventId: "CNT-B2-07", ...demoCartons.spicy500g },
+  { id: "cnt-17", countingPointId: "cp-cnt-b2", conveyorId: "conv-b2", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 565, increment: 287, sourceEventId: "CNT-B2-08", ...demoCartons.spicy500g },
+  { id: "cnt-18", countingPointId: "cp-cnt-b2", conveyorId: "conv-b2", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 874, increment: 309, sourceEventId: "CNT-B2-09", ...demoCartons.spicy500g },
+  { id: "cnt-19", countingPointId: "cp-cnt-b2", conveyorId: "conv-b2", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1132, increment: 258, sourceEventId: "CNT-B2-10", ...demoCartons.spicy500g },
+  { id: "cnt-20", countingPointId: "cp-cnt-b2", conveyorId: "conv-b2", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1205, increment: 73, sourceEventId: "CNT-B2-11", ...demoCartons.spicy500g },
 
-  { id: "cnt-21", countingPointId: "cp-cnt-b3", conveyorId: "conv-b3", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 275, increment: 275, sourceEventId: "CNT-B3-07" },
-  { id: "cnt-22", countingPointId: "cp-cnt-b3", conveyorId: "conv-b3", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 561, increment: 286, sourceEventId: "CNT-B3-08" },
-  { id: "cnt-23", countingPointId: "cp-cnt-b3", conveyorId: "conv-b3", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 868, increment: 307, sourceEventId: "CNT-B3-09" },
-  { id: "cnt-24", countingPointId: "cp-cnt-b3", conveyorId: "conv-b3", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1126, increment: 258, sourceEventId: "CNT-B3-10" },
-  { id: "cnt-25", countingPointId: "cp-cnt-b3", conveyorId: "conv-b3", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1198, increment: 72, sourceEventId: "CNT-B3-11" },
+  { id: "cnt-21", countingPointId: "cp-cnt-b3", conveyorId: "conv-b3", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 275, increment: 275, sourceEventId: "CNT-B3-07", ...demoCartons.spicy500g },
+  { id: "cnt-22", countingPointId: "cp-cnt-b3", conveyorId: "conv-b3", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 561, increment: 286, sourceEventId: "CNT-B3-08", ...demoCartons.spicy500g },
+  { id: "cnt-23", countingPointId: "cp-cnt-b3", conveyorId: "conv-b3", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 868, increment: 307, sourceEventId: "CNT-B3-09", ...demoCartons.spicy500g },
+  { id: "cnt-24", countingPointId: "cp-cnt-b3", conveyorId: "conv-b3", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1126, increment: 258, sourceEventId: "CNT-B3-10", ...demoCartons.spicy500g },
+  { id: "cnt-25", countingPointId: "cp-cnt-b3", conveyorId: "conv-b3", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1198, increment: 72, sourceEventId: "CNT-B3-11", ...demoCartons.spicy500g },
 
   // Area C (CV-C01, CV-C02 partial before stale)
-  { id: "cnt-26", countingPointId: "cp-cnt-c1", conveyorId: "conv-c1", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 240, increment: 240, sourceEventId: "CNT-C1-07" },
-  { id: "cnt-27", countingPointId: "cp-cnt-c1", conveyorId: "conv-c1", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 470, increment: 230, sourceEventId: "CNT-C1-08" },
-  { id: "cnt-28", countingPointId: "cp-cnt-c1", conveyorId: "conv-c1", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 745, increment: 275, sourceEventId: "CNT-C1-09" },
-  { id: "cnt-29", countingPointId: "cp-cnt-c1", conveyorId: "conv-c1", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1010, increment: 265, sourceEventId: "CNT-C1-10" },
-  { id: "cnt-30", countingPointId: "cp-cnt-c1", conveyorId: "conv-c1", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1135, increment: 125, sourceEventId: "CNT-C1-11" },
+  { id: "cnt-26", countingPointId: "cp-cnt-c1", conveyorId: "conv-c1", timestamp: "2026-12-05T07:45:00+07:00", counterValue: 240, increment: 240, sourceEventId: "CNT-C1-07", ...demoCartons.beef1kg },
+  { id: "cnt-27", countingPointId: "cp-cnt-c1", conveyorId: "conv-c1", timestamp: "2026-12-05T08:45:00+07:00", counterValue: 470, increment: 230, sourceEventId: "CNT-C1-08", ...demoCartons.beef1kg },
+  { id: "cnt-28", countingPointId: "cp-cnt-c1", conveyorId: "conv-c1", timestamp: "2026-12-05T09:45:00+07:00", counterValue: 745, increment: 275, sourceEventId: "CNT-C1-09", ...demoCartons.beef1kg },
+  { id: "cnt-29", countingPointId: "cp-cnt-c1", conveyorId: "conv-c1", timestamp: "2026-12-05T10:45:00+07:00", counterValue: 1010, increment: 265, sourceEventId: "CNT-C1-10", ...demoCartons.beef1kg },
+  { id: "cnt-30", countingPointId: "cp-cnt-c1", conveyorId: "conv-c1", timestamp: "2026-12-05T11:25:00+07:00", counterValue: 1135, increment: 125, sourceEventId: "CNT-C1-11", ...demoCartons.beef1kg },
 ];
 
+// prettier-ignore
 export const INITIAL_CHECKPOINTS: Checkpoint[] = [
   { id: "chk-01", code: "CHK-INFEED", name: "Infeed Staging Gate", areaId: "area-a", conveyorId: "conv-a1", effectiveFrom: "2026-01-01" },
   { id: "chk-02", code: "CHK-PACK", name: "Packing Verification", areaId: "area-b", conveyorId: "conv-b3", effectiveFrom: "2026-01-01" },
@@ -396,13 +387,16 @@ export const INITIAL_CHECKPOINTS: Checkpoint[] = [
   { id: "chk-04", code: "CHK-DOCK", name: "Outbound Dock Gate", areaId: "area-c", conveyorId: "conv-c2", effectiveFrom: "2026-01-01" },
 ];
 
+// prettier-ignore
 export const INITIAL_CARTON_MAPPINGS: CartonMapping[] = [
-  { tagId: "E280117000000201A10001", cartonId: "CTN-2026-000101", sku: "SKU-MSG-250G", batchNo: "B05E100067", mappedAt: "2026-12-05T07:10:00+07:00" },
-  { tagId: "E280117000000201A10002", cartonId: "CTN-2026-000102", sku: "SKU-MSG-250G", batchNo: "B05E100067", mappedAt: "2026-12-05T07:10:00+07:00" },
-  { tagId: "E280117000000201A10003", cartonId: "CTN-2026-000103", sku: "SKU-SPICY-500G", batchNo: "B05E100066", mappedAt: "2026-12-05T07:15:00+07:00" },
-  { tagId: "E280117000000201A10004", cartonId: "CTN-2026-000104", sku: "SKU-CHICK-500G", batchNo: "B05E100053", mappedAt: "2026-12-05T07:20:00+07:00" },
-  { tagId: "E280117000000201A10005", cartonId: "CTN-2026-000105", sku: "SKU-BEEF-1KG", batchNo: "B05E100052", mappedAt: "2026-12-05T08:05:00+07:00" },
-  { tagId: "E280117000000201A10006", cartonId: "CTN-2026-000106", sku: "SKU-BEEF-1KG", batchNo: "B05E100052", mappedAt: "2026-12-05T08:05:00+07:00" },
+  { tagId: "E280117000000201A10001", cartonId: "CTN-2026-000101", ...demoCartons.msg250g, batchNo: "B05E100067", mappedAt: "2026-12-05T07:10:00+07:00" },
+  { tagId: "E280117000000201A10002", cartonId: "CTN-2026-000102", ...demoCartons.msg250g, batchNo: "B05E100067", mappedAt: "2026-12-05T07:10:00+07:00" },
+  { tagId: "E280117000000201A10003", cartonId: "CTN-2026-000103", ...demoCartons.spicy500g, batchNo: "B05E100066", mappedAt: "2026-12-05T07:15:00+07:00" },
+  { tagId: "E280117000000201A10004", cartonId: "CTN-2026-000104", ...demoCartons.chicken500g, batchNo: "B05E100053", mappedAt: "2026-12-05T07:20:00+07:00" },
+  { tagId: "E280117000000201A10005", cartonId: "CTN-2026-000105", ...demoCartons.beef1kg, batchNo: "B05E100052", mappedAt: "2026-12-05T08:05:00+07:00" },
+  { tagId: "E280117000000201A10006", cartonId: "CTN-2026-000106", ...demoCartons.beef1kg, batchNo: "B05E100052", mappedAt: "2026-12-05T08:05:00+07:00" },
+  { tagId: "E280DEMO000000000001", cartonId: "CTN-DEMO-001", ...demoCartons.msg250g, mappedAt: "2026-12-05T11:00:00+07:00" },
+  { tagId: "E280DEMO000000000002", cartonId: "CTN-DEMO-002", ...demoCartons.spicy500g, mappedAt: "2026-12-05T11:00:00+07:00" },
 ];
 
 export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
@@ -468,6 +462,7 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
   },
 ];
 
+// prettier-ignore
 export const INITIAL_SCAN_ITEMS: ScanTransactionItem[] = [
   // TX-001 (Infeed)
   { id: "si-1", transactionId: "TX-20261205-001", tagId: "E280117000000201A10001", cartonId: "CTN-2026-000101", firstSeenAt: "2026-12-05T07:20:11+07:00" },

@@ -10,33 +10,89 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CartonCountingRouteImport } from './routes/carton-counting'
+import { Route as CartonTrackingRouteImport } from './routes/carton-tracking'
+import { Route as OeeRouteImport } from './routes/oee'
+import { Route as ScanTransactionsRouteImport } from './routes/scan-transactions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CartonCountingRoute = CartonCountingRouteImport.update({
+  id: '/carton-counting',
+  path: '/carton-counting',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartonTrackingRoute = CartonTrackingRouteImport.update({
+  id: '/carton-tracking',
+  path: '/carton-tracking',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OeeRoute = OeeRouteImport.update({
+  id: '/oee',
+  path: '/oee',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScanTransactionsRoute = ScanTransactionsRouteImport.update({
+  id: '/scan-transactions',
+  path: '/scan-transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/carton-counting': typeof CartonCountingRoute
+  '/carton-tracking': typeof CartonTrackingRoute
+  '/oee': typeof OeeRoute
+  '/scan-transactions': typeof ScanTransactionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/carton-counting': typeof CartonCountingRoute
+  '/carton-tracking': typeof CartonTrackingRoute
+  '/oee': typeof OeeRoute
+  '/scan-transactions': typeof ScanTransactionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/carton-counting': typeof CartonCountingRoute
+  '/carton-tracking': typeof CartonTrackingRoute
+  '/oee': typeof OeeRoute
+  '/scan-transactions': typeof ScanTransactionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/carton-counting'
+    | '/carton-tracking'
+    | '/oee'
+    | '/scan-transactions'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/carton-counting'
+    | '/carton-tracking'
+    | '/oee'
+    | '/scan-transactions'
+  id:
+    | '__root__'
+    | '/'
+    | '/carton-counting'
+    | '/carton-tracking'
+    | '/oee'
+    | '/scan-transactions'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CartonCountingRoute: typeof CartonCountingRoute
+  CartonTrackingRoute: typeof CartonTrackingRoute
+  OeeRoute: typeof OeeRoute
+  ScanTransactionsRoute: typeof ScanTransactionsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +104,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/carton-counting': {
+      id: '/carton-counting'
+      path: '/carton-counting'
+      fullPath: '/carton-counting'
+      preLoaderRoute: typeof CartonCountingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/carton-tracking': {
+      id: '/carton-tracking'
+      path: '/carton-tracking'
+      fullPath: '/carton-tracking'
+      preLoaderRoute: typeof CartonTrackingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oee': {
+      id: '/oee'
+      path: '/oee'
+      fullPath: '/oee'
+      preLoaderRoute: typeof OeeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/scan-transactions': {
+      id: '/scan-transactions'
+      path: '/scan-transactions'
+      fullPath: '/scan-transactions'
+      preLoaderRoute: typeof ScanTransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CartonCountingRoute: CartonCountingRoute,
+  CartonTrackingRoute: CartonTrackingRoute,
+  OeeRoute: OeeRoute,
+  ScanTransactionsRoute: ScanTransactionsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

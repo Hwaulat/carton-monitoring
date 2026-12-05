@@ -22,9 +22,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ConveyorTimelineChart } from "@/components/dashboard/ConveyorTimelineChart";
-import { formatDateTime, formatMinutesToHours, formatPct } from "@/lib/formatters";
+import {
+  formatDateTime,
+  formatDateTimeWib,
+  formatMinutesToHours,
+  formatPct,
+} from "@/lib/formatters";
 import { useMonitoring } from "@/lib/monitoring-context";
+import { getCartonCountEvents } from "@/lib/oee-engine";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -33,6 +38,18 @@ export const Route = createFileRoute("/")({
   component: DashboardOverviewPage,
 });
 
+const MS_PER_HOUR = 3_600_000;
+const outputPoints = [
+  { id: "cp-cnt-a2", series: "areaAExit" },
+  { id: "cp-cnt-b3", series: "areaBExit" },
+  { id: "cp-cnt-c1", series: "areaCInfeed" },
+] as const;
+const availabilityAreas = [
+  { id: "area-a", label: "Area A (Infeed)" },
+  { id: "area-b", label: "Area B (Packing)" },
+  { id: "area-c", label: "Area C (Palletizing)" },
+];
+
 function DashboardOverviewPage() {
   const {
     areas,
@@ -40,7 +57,6 @@ function DashboardOverviewPage() {
     conveyorAvailability,
     areaAvailability,
     conveyorCurrentStatus,
-    conveyorTimelines,
     conveyorCartonCounts,
     cartonEvents,
     transactions,
@@ -49,9 +65,6 @@ function DashboardOverviewPage() {
     periodEnd,
     checkpoints,
   } = useMonitoring();
-
-  const periodStartMs = useMemo(() => new Date(periodStart).getTime(), [periodStart]);
-  const periodEndMs = useMemo(() => new Date(periodEnd).getTime(), [periodEnd]);
 
   const totals = useMemo(() => {
     let plannedMin = 0;
@@ -78,16 +91,14 @@ function DashboardOverviewPage() {
     for (const area of areas) {
       if (!area.exitCountingPointId) continue;
       const exitConv = conveyors.find(
-        (c) => c.areaId === area.id && c.countingPointId === area.exitCountingPointId
+        (c) => c.areaId === area.id && c.countingPointId === area.exitCountingPointId,
       );
       if (exitConv) {
         totalExitCartons += conveyorCartonCounts.get(exitConv.id)?.totalPassingEvents ?? 0;
       }
     }
 
-    const opTransactions = transactions.filter(
-      (t) => includeDemo || t.sourceMode !== "Demo"
-    );
+    const opTransactions = transactions.filter((t) => includeDemo || t.sourceMode !== "Demo");
     const totalRfidTags = opTransactions.reduce((s, t) => s + t.totalUniqueTags, 0);
 
     return {
@@ -111,33 +122,39 @@ function DashboardOverviewPage() {
   ]);
 
   const hourlyChartData = useMemo(() => {
-    const hours = ["07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00"];
-    return hours.map((h) => {
-      const hourNum = Number(h.slice(0, 2));
-      let areaAExit = 0;
-      let areaBExit = 0;
-      let areaCInfeed = 0;
+    const start = Date.parse(periodStart);
+    const end = Date.parse(periodEnd);
+    const hours = new Map<
+      number,
+      { hour: string; areaAExit: number; areaBExit: number; areaCInfeed: number }
+    >();
+    const startOfHour = (time: number) => Math.floor(time / MS_PER_HOUR) * MS_PER_HOUR;
 
-      for (const ev of cartonEvents) {
-        const d = new Date(ev.timestamp);
-        if (d.getHours() !== hourNum) continue;
-        if (ev.countingPointId === "cp-cnt-a2") areaAExit += ev.increment;
-        if (ev.countingPointId === "cp-cnt-b3") areaBExit += ev.increment;
-        if (ev.countingPointId === "cp-cnt-c1") areaCInfeed += ev.increment;
+    for (let hour = startOfHour(start); hour <= end; hour += MS_PER_HOUR) {
+      hours.set(hour, {
+        hour: formatDateTimeWib(hour).slice(11, 16),
+        areaAExit: 0,
+        areaBExit: 0,
+        areaCInfeed: 0,
+      });
+    }
+    for (const point of outputPoints) {
+      const events = getCartonCountEvents(
+        cartonEvents.filter((event) => event.countingPointId === point.id),
+        start,
+        end,
+      );
+      for (const event of events) {
+        const hour = hours.get(startOfHour(Date.parse(event.timestamp)));
+        if (hour) hour[point.series] += event.increment;
       }
+    }
+    return [...hours.values()];
+  }, [cartonEvents, periodStart, periodEnd]);
 
-      return { hour: h, areaAExit, areaBExit, areaCInfeed };
-    });
-  }, [cartonEvents]);
-
-  const areaA = areaAvailability.get("area-a");
-  const areaB = areaAvailability.get("area-b");
   const recentTxs = useMemo(
-    () =>
-      transactions
-        .filter((t) => includeDemo || t.sourceMode !== "Demo")
-        .slice(0, 4),
-    [transactions, includeDemo]
+    () => transactions.filter((t) => includeDemo || t.sourceMode !== "Demo").slice(0, 4),
+    [transactions, includeDemo],
   );
 
   return (
@@ -172,31 +189,28 @@ function DashboardOverviewPage() {
           <div className="border-b border-white/20 px-4 py-1.5 text-center text-[11px] font-bold tracking-wider uppercase">
             OEE AVAILABILITY BY AREA
           </div>
-          <div className="grid flex-1 grid-cols-2 divide-x divide-white/20">
-            <div className="flex flex-col items-center justify-center p-3">
-              <span className="text-[11px] font-semibold tracking-wide text-white/85 uppercase">
-                Area A (Infeed)
-              </span>
-              <span className="mt-1 text-2xl font-bold tabular-nums sm:text-3xl">
-                {formatPct(areaA?.availabilityPct)}
-              </span>
-            </div>
-            <div className="flex flex-col items-center justify-center p-3">
-              <span className="text-[11px] font-semibold tracking-wide text-white/85 uppercase">
-                Area B (Packing)
-              </span>
-              <span className="mt-1 text-2xl font-bold tabular-nums sm:text-3xl">
-                {formatPct(areaB?.availabilityPct)}
-              </span>
-            </div>
-          </div>
+          <dl className="grid flex-1 grid-cols-3 divide-x divide-white/20">
+            {availabilityAreas.map((area) => (
+              <div
+                key={area.id}
+                className="flex flex-col items-center justify-center px-2 py-3 text-center"
+              >
+                <dt className="flex min-h-8 items-center text-[11px] font-semibold tracking-wide text-white/85 uppercase">
+                  {area.label}
+                </dt>
+                <dd className="mt-1 text-xl font-bold tabular-nums sm:text-3xl">
+                  {formatPct(areaAvailability.get(area.id)?.availabilityPct)}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         <div className="flex flex-col justify-between bg-slate-50 p-3 text-xs lg:col-span-3 dark:bg-[#191d25]">
           <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-slate-700/70">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-slate-700 dark:text-slate-200">
               <Calendar className="h-3.5 w-3.5 text-slate-400" />
-              2026-12-05 (Shift 1)
+              {formatDateTimeWib(periodStart).slice(0, 10)} WIB
             </span>
             <div className="flex items-center gap-1.5 text-[11px] font-semibold">
               <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-600 dark:text-emerald-400">
@@ -247,7 +261,7 @@ function DashboardOverviewPage() {
       <div className="rounded-md border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#1c2028]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-            Carton Output (Passing Events / Hour)
+            Carton Output (Cartons per Hour)
           </h3>
           <span className="text-[11px] text-slate-500 dark:text-slate-400">
             Area A &amp; B use validated Exit Counting Points; Area C shows Infeed passing events
@@ -270,20 +284,16 @@ function DashboardOverviewPage() {
               <Legend wrapperStyle={{ fontSize: "11px" }} />
               <Bar dataKey="areaAExit" name="Area A Exit" fill="#3b82f6" radius={[2, 2, 0, 0]} />
               <Bar dataKey="areaBExit" name="Area B Exit" fill="#22c55e" radius={[2, 2, 0, 0]} />
-              <Bar dataKey="areaCInfeed" name="Area C Infeed" fill="#f59e0b" radius={[2, 2, 0, 0]} />
+              <Bar
+                dataKey="areaCInfeed"
+                name="Area C Infeed"
+                fill="#f59e0b"
+                radius={[2, 2, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
-
-      {/* Bottom Timeline */}
-      <ConveyorTimelineChart
-        conveyors={conveyors}
-        timelines={conveyorTimelines}
-        periodStartMs={periodStartMs}
-        periodEndMs={periodEndMs}
-        title="Conveyor Operation"
-      />
 
       {/* Area Summary + Recent RFID Transactions */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -389,8 +399,7 @@ function DashboardOverviewPage() {
                       </span>
                     </div>
                     <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      {tx.operatorName} ({tx.operatorNik}) ·{" "}
-                      {cp ? cp.name : "Unknown Location"}
+                      {tx.operatorName} ({tx.operatorNik}) · {cp ? cp.name : "Unknown Location"}
                     </div>
                   </div>
                   <div className="text-right">
