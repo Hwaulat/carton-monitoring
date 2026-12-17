@@ -3,6 +3,7 @@ import type {
   CartonCountEvent,
   CartonMapping,
   CartonSpecification,
+  CartonTagDetails,
   Checkpoint,
   Conveyor,
   ConveyorStatusEvent,
@@ -399,7 +400,35 @@ export const INITIAL_CARTON_MAPPINGS: CartonMapping[] = [
   { tagId: "E280DEMO000000000002", cartonId: "CTN-DEMO-002", ...demoCartons.spicy500g, mappedAt: "2026-12-05T11:00:00+07:00" },
 ];
 
+const demoWaterCarton = {
+  product: "Air Mineral 600 ml",
+  materialNumber: "DEMO-MAT-001",
+  description: "Karton air mineral 600 ml",
+  skuNumber: "DEMO-SKU-600",
+  recipientName: "Demo Warehouse",
+  lotNumber: "DEMO-LOT-01",
+  vendorBatch: "DEMO-BATCH-01",
+  quantityUsed: 24,
+  quantityScanned: 1,
+  productionLine: "Line 01",
+  cartonSize: "360 × 240 × 160 mm",
+} satisfies CartonTagDetails;
+
 export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
+  {
+    id: "CC-DEMO-001",
+    operatorNik: "",
+    operatorName: "Demo Operator",
+    startedAt: "2026-12-05T09:00:00+07:00",
+    stoppedAt: "2026-12-05T09:02:00+07:00",
+    savedAt: "2026-12-05T09:03:00+07:00",
+    syncedAt: null,
+    sourceMode: "Manual",
+    checkpointId: "chk-01",
+    areaId: "area-a",
+    conveyorId: "conv-a1",
+    totalUniqueTags: 2,
+  },
   {
     id: "TX-20261205-001",
     operatorNik: "NIK-10421",
@@ -464,6 +493,9 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
 
 // prettier-ignore
 export const INITIAL_SCAN_ITEMS: ScanTransactionItem[] = [
+  { id: "cc-demo-1", transactionId: "CC-DEMO-001", tagId: "TAG001", cartonId: null, firstSeenAt: "2026-12-05T09:00:30+07:00", details: demoWaterCarton },
+  { id: "cc-demo-2", transactionId: "CC-DEMO-001", tagId: "TAG002", cartonId: null, firstSeenAt: "2026-12-05T09:01:00+07:00", details: demoWaterCarton },
+
   // TX-001 (Infeed)
   { id: "si-1", transactionId: "TX-20261205-001", tagId: "E280117000000201A10001", cartonId: "CTN-2026-000101", firstSeenAt: "2026-12-05T07:20:11+07:00" },
   { id: "si-2", transactionId: "TX-20261205-001", tagId: "E280117000000201A10002", cartonId: "CTN-2026-000102", firstSeenAt: "2026-12-05T07:20:14+07:00" },

@@ -484,6 +484,7 @@ export function buildCartonTraceability(
         transactionId: tx.id,
         tagId: item.tagId,
         cartonId: item.cartonId ?? mapping?.cartonId ?? null,
+        ...(item.details && { cartonSize: item.details.cartonSize }),
         eventTime,
         syncedAt: tx.syncedAt,
         operatorNik: tx.operatorNik,
@@ -503,7 +504,8 @@ export function buildCartonTraceability(
       : "Unknown";
 
   const cartonId = latest?.cartonId ?? mapping?.cartonId ?? null;
-  const cartonSize = mappings.find((entry) => entry.cartonId === cartonId)?.cartonSize ?? null;
+  const cartonSize =
+    latest?.cartonSize ?? mappings.find((entry) => entry.cartonId === cartonId)?.cartonSize ?? null;
 
   return {
     query,
@@ -512,7 +514,11 @@ export function buildCartonTraceability(
     cartonSize,
     lastScanTime: latest?.eventTime ?? null,
     lastScannedLocation,
-    lastOperator: latest ? `${latest.operatorName} (${latest.operatorNik})` : null,
+    lastOperator: latest
+      ? latest.operatorNik
+        ? `${latest.operatorName} (${latest.operatorNik})`
+        : latest.operatorName
+      : null,
     totalScans: history.length,
     history,
   };

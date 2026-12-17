@@ -98,7 +98,9 @@ function DashboardOverviewPage() {
       }
     }
 
-    const opTransactions = transactions.filter((t) => includeDemo || t.sourceMode !== "Demo");
+    const opTransactions = transactions.filter(
+      (t) => t.sourceMode === "RFID" || (includeDemo && t.sourceMode === "Demo"),
+    );
     const totalRfidTags = opTransactions.reduce((s, t) => s + t.totalUniqueTags, 0);
 
     return {
@@ -153,7 +155,10 @@ function DashboardOverviewPage() {
   }, [cartonEvents, periodStart, periodEnd]);
 
   const recentTxs = useMemo(
-    () => transactions.filter((t) => includeDemo || t.sourceMode !== "Demo").slice(0, 4),
+    () =>
+      transactions
+        .filter((t) => t.sourceMode === "RFID" || (includeDemo && t.sourceMode === "Demo"))
+        .slice(0, 4),
     [transactions, includeDemo],
   );
 

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useSavedCartonScans } from "./carton-scan";
 import {
   DEFAULT_PERIOD_END,
   DEFAULT_PERIOD_START,
@@ -74,10 +75,39 @@ export function MonitoringProvider({ children }: { children: React.ReactNode }) 
 
   const [cartonEvents, setCartonEvents] = useState<CartonCountEvent[]>(INITIAL_CARTON_EVENTS);
 
-  const dedupedTx = useMemo(
-    () => deduplicateTransactions(INITIAL_SCAN_TRANSACTIONS, INITIAL_SCAN_ITEMS),
-    [],
-  );
+  const savedScans = useSavedCartonScans();
+  const dedupedTx = useMemo(() => {
+    const transactions: ScanTransaction[] = [...INITIAL_SCAN_TRANSACTIONS];
+    const items: ScanTransactionItem[] = [...INITIAL_SCAN_ITEMS];
+    for (const session of savedScans) {
+      const checkpoint = INITIAL_CHECKPOINTS.find(
+        (entry) => entry.conveyorId === session.conveyorId,
+      );
+      transactions.push({
+        id: session.id,
+        areaId: session.areaId,
+        conveyorId: session.conveyorId,
+        operatorName: session.operatorName,
+        operatorNik: session.operatorNik,
+        startedAt: session.startedAt,
+        stoppedAt: session.stoppedAt,
+        savedAt: session.savedAt,
+        syncedAt: null,
+        sourceMode: "Manual",
+        checkpointId: checkpoint?.id ?? null,
+        totalUniqueTags: session.tags.length,
+      });
+      for (const tag of session.tags) {
+        items.push({
+          ...tag,
+          id: `${session.id}-${tag.tagId}`,
+          transactionId: session.id,
+          cartonId: null,
+        });
+      }
+    }
+    return deduplicateTransactions(transactions, items);
+  }, [savedScans]);
 
   useEffect(() => {
     if (typeof document !== "undefined") {

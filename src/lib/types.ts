@@ -82,18 +82,20 @@ export interface CartonMapping extends Partial<CartonSpecification> {
   mappedAt: string;
 }
 
-export type ScanSourceMode = "RFID" | "Demo";
+export type ScanSourceMode = "RFID" | "Demo" | "Manual";
 
 export interface ScanTransaction {
   id: string; // unique Transaction / Session ID
   operatorNik: string;
   operatorName: string;
   startedAt: string;
+  stoppedAt?: string;
   savedAt: string;
-  syncedAt: string;
+  syncedAt: string | null;
   sourceMode: ScanSourceMode;
   checkpointId: string | null;
   areaId: string | null;
+  conveyorId?: string;
   totalUniqueTags: number;
 }
 
@@ -103,6 +105,21 @@ export interface ScanTransactionItem {
   tagId: string;
   cartonId: string | null;
   firstSeenAt: string | null;
+  details?: CartonTagDetails;
+}
+
+export interface CartonTagDetails {
+  product: string;
+  materialNumber: string;
+  description: string;
+  skuNumber: string;
+  recipientName: string;
+  lotNumber: string;
+  vendorBatch: string;
+  quantityUsed: number;
+  quantityScanned: number;
+  productionLine: string;
+  cartonSize: string;
 }
 
 export interface ScheduleInterval {
@@ -142,7 +159,8 @@ export interface CartonTraceEvent {
   tagId: string;
   cartonId: string | null;
   eventTime: string;
-  syncedAt: string;
+  syncedAt: string | null;
+  cartonSize?: string;
   operatorNik: string;
   operatorName: string;
   checkpointId: string | null;
