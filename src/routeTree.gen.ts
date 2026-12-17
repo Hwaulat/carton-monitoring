@@ -10,14 +10,27 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CartonConsumptionRouteImport } from './routes/carton-consumption'
 import { Route as CartonCountingRouteImport } from './routes/carton-counting'
 import { Route as CartonTrackingRouteImport } from './routes/carton-tracking'
+import { Route as LotDetailRouteImport } from './routes/lot-detail'
+import { Route as MaintenanceRouteImport } from './routes/maintenance'
+import { Route as MasterDataRouteImport } from './routes/master-data'
 import { Route as OeeRouteImport } from './routes/oee'
+import { Route as ProductQualityRouteImport } from './routes/product-quality'
+import { Route as ProductionResultsRouteImport } from './routes/production-results'
+import { Route as RobotOperationsRouteImport } from './routes/robot-operations'
 import { Route as ScanTransactionsRouteImport } from './routes/scan-transactions'
+import { Route as WmsUploadRouteImport } from './routes/wms-upload'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartonConsumptionRoute = CartonConsumptionRouteImport.update({
+  id: '/carton-consumption',
+  path: '/carton-consumption',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CartonCountingRoute = CartonCountingRouteImport.update({
@@ -30,9 +43,39 @@ const CartonTrackingRoute = CartonTrackingRouteImport.update({
   path: '/carton-tracking',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LotDetailRoute = LotDetailRouteImport.update({
+  id: '/lot-detail',
+  path: '/lot-detail',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaintenanceRoute = MaintenanceRouteImport.update({
+  id: '/maintenance',
+  path: '/maintenance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MasterDataRoute = MasterDataRouteImport.update({
+  id: '/master-data',
+  path: '/master-data',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OeeRoute = OeeRouteImport.update({
   id: '/oee',
   path: '/oee',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductQualityRoute = ProductQualityRouteImport.update({
+  id: '/product-quality',
+  path: '/product-quality',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductionResultsRoute = ProductionResultsRouteImport.update({
+  id: '/production-results',
+  path: '/production-results',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotOperationsRoute = RobotOperationsRouteImport.update({
+  id: '/robot-operations',
+  path: '/robot-operations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScanTransactionsRoute = ScanTransactionsRouteImport.update({
@@ -40,59 +83,120 @@ const ScanTransactionsRoute = ScanTransactionsRouteImport.update({
   path: '/scan-transactions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WmsUploadRoute = WmsUploadRouteImport.update({
+  id: '/wms-upload',
+  path: '/wms-upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/carton-consumption': typeof CartonConsumptionRoute
   '/carton-counting': typeof CartonCountingRoute
   '/carton-tracking': typeof CartonTrackingRoute
+  '/lot-detail': typeof LotDetailRoute
+  '/maintenance': typeof MaintenanceRoute
+  '/master-data': typeof MasterDataRoute
   '/oee': typeof OeeRoute
+  '/product-quality': typeof ProductQualityRoute
+  '/production-results': typeof ProductionResultsRoute
+  '/robot-operations': typeof RobotOperationsRoute
   '/scan-transactions': typeof ScanTransactionsRoute
+  '/wms-upload': typeof WmsUploadRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/carton-consumption': typeof CartonConsumptionRoute
   '/carton-counting': typeof CartonCountingRoute
   '/carton-tracking': typeof CartonTrackingRoute
+  '/lot-detail': typeof LotDetailRoute
+  '/maintenance': typeof MaintenanceRoute
+  '/master-data': typeof MasterDataRoute
   '/oee': typeof OeeRoute
+  '/product-quality': typeof ProductQualityRoute
+  '/production-results': typeof ProductionResultsRoute
+  '/robot-operations': typeof RobotOperationsRoute
   '/scan-transactions': typeof ScanTransactionsRoute
+  '/wms-upload': typeof WmsUploadRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/carton-consumption': typeof CartonConsumptionRoute
   '/carton-counting': typeof CartonCountingRoute
   '/carton-tracking': typeof CartonTrackingRoute
+  '/lot-detail': typeof LotDetailRoute
+  '/maintenance': typeof MaintenanceRoute
+  '/master-data': typeof MasterDataRoute
   '/oee': typeof OeeRoute
+  '/product-quality': typeof ProductQualityRoute
+  '/production-results': typeof ProductionResultsRoute
+  '/robot-operations': typeof RobotOperationsRoute
   '/scan-transactions': typeof ScanTransactionsRoute
+  '/wms-upload': typeof WmsUploadRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/carton-consumption'
     | '/carton-counting'
     | '/carton-tracking'
+    | '/lot-detail'
+    | '/maintenance'
+    | '/master-data'
     | '/oee'
+    | '/product-quality'
+    | '/production-results'
+    | '/robot-operations'
     | '/scan-transactions'
+    | '/wms-upload'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/carton-consumption'
     | '/carton-counting'
     | '/carton-tracking'
+    | '/lot-detail'
+    | '/maintenance'
+    | '/master-data'
     | '/oee'
+    | '/product-quality'
+    | '/production-results'
+    | '/robot-operations'
     | '/scan-transactions'
+    | '/wms-upload'
   id:
     | '__root__'
     | '/'
+    | '/carton-consumption'
     | '/carton-counting'
     | '/carton-tracking'
+    | '/lot-detail'
+    | '/maintenance'
+    | '/master-data'
     | '/oee'
+    | '/product-quality'
+    | '/production-results'
+    | '/robot-operations'
     | '/scan-transactions'
+    | '/wms-upload'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CartonConsumptionRoute: typeof CartonConsumptionRoute
   CartonCountingRoute: typeof CartonCountingRoute
   CartonTrackingRoute: typeof CartonTrackingRoute
+  LotDetailRoute: typeof LotDetailRoute
+  MaintenanceRoute: typeof MaintenanceRoute
+  MasterDataRoute: typeof MasterDataRoute
   OeeRoute: typeof OeeRoute
+  ProductQualityRoute: typeof ProductQualityRoute
+  ProductionResultsRoute: typeof ProductionResultsRoute
+  RobotOperationsRoute: typeof RobotOperationsRoute
   ScanTransactionsRoute: typeof ScanTransactionsRoute
+  WmsUploadRoute: typeof WmsUploadRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -102,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/carton-consumption': {
+      id: '/carton-consumption'
+      path: '/carton-consumption'
+      fullPath: '/carton-consumption'
+      preLoaderRoute: typeof CartonConsumptionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/carton-counting': {
@@ -118,11 +229,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CartonTrackingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lot-detail': {
+      id: '/lot-detail'
+      path: '/lot-detail'
+      fullPath: '/lot-detail'
+      preLoaderRoute: typeof LotDetailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maintenance': {
+      id: '/maintenance'
+      path: '/maintenance'
+      fullPath: '/maintenance'
+      preLoaderRoute: typeof MaintenanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/master-data': {
+      id: '/master-data'
+      path: '/master-data'
+      fullPath: '/master-data'
+      preLoaderRoute: typeof MasterDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/oee': {
       id: '/oee'
       path: '/oee'
       fullPath: '/oee'
       preLoaderRoute: typeof OeeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/product-quality': {
+      id: '/product-quality'
+      path: '/product-quality'
+      fullPath: '/product-quality'
+      preLoaderRoute: typeof ProductQualityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/production-results': {
+      id: '/production-results'
+      path: '/production-results'
+      fullPath: '/production-results'
+      preLoaderRoute: typeof ProductionResultsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robot-operations': {
+      id: '/robot-operations'
+      path: '/robot-operations'
+      fullPath: '/robot-operations'
+      preLoaderRoute: typeof RobotOperationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/scan-transactions': {
@@ -132,15 +285,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScanTransactionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/wms-upload': {
+      id: '/wms-upload'
+      path: '/wms-upload'
+      fullPath: '/wms-upload'
+      preLoaderRoute: typeof WmsUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CartonConsumptionRoute: CartonConsumptionRoute,
   CartonCountingRoute: CartonCountingRoute,
   CartonTrackingRoute: CartonTrackingRoute,
+  LotDetailRoute: LotDetailRoute,
+  MaintenanceRoute: MaintenanceRoute,
+  MasterDataRoute: MasterDataRoute,
   OeeRoute: OeeRoute,
+  ProductQualityRoute: ProductQualityRoute,
+  ProductionResultsRoute: ProductionResultsRoute,
+  RobotOperationsRoute: RobotOperationsRoute,
   ScanTransactionsRoute: ScanTransactionsRoute,
+  WmsUploadRoute: WmsUploadRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

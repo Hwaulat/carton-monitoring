@@ -3,16 +3,24 @@ import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import {
   Activity,
   BarChart3,
+  Boxes,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Cpu,
+  Database,
+  Factory,
   History,
   LayoutDashboard,
+  ListChecks,
   Menu,
   Moon,
   QrCode,
+  Scale,
   Sun,
   User,
+  Upload,
+  Wrench,
 } from "lucide-react";
 import { useMonitoring } from "@/lib/monitoring-context";
 import { formatDateTime } from "@/lib/formatters";
@@ -24,8 +32,12 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
 }
 
+const DASHBOARD_NAV: NavItem[] = [
+  { label: "General", to: "/", icon: LayoutDashboard },
+  { label: "Consumption", to: "/carton-consumption", icon: Boxes },
+];
+
 const MAIN_NAV: NavItem[] = [
-  { label: "Dashboard", to: "/", icon: LayoutDashboard },
   { label: "OEE Availability", to: "/oee", icon: Activity },
   { label: "Carton Counting", to: "/carton-counting", icon: BarChart3 },
 ];
@@ -35,22 +47,44 @@ const TRACKING_NAV: NavItem[] = [
   { label: "Scan Transactions", to: "/scan-transactions", icon: History },
 ];
 
+const CONSUMPTION_NAV: NavItem[] = [
+  { label: "Detail Lot & Reject", to: "/lot-detail", icon: ListChecks },
+  { label: "Result Produksi", to: "/production-results", icon: Factory },
+  { label: "Kualitas & Berat", to: "/product-quality", icon: Scale },
+  { label: "Operasional Robot", to: "/robot-operations", icon: Cpu },
+  { label: "Maintenance", to: "/maintenance", icon: Wrench },
+  { label: "Upload WMS", to: "/wms-upload", icon: Upload },
+  { label: "Master Data", to: "/master-data", icon: Database },
+];
+
 const ROUTE_TITLES: Record<string, string[]> = {
-  "/": ["Home", "Dashboard"],
   "/oee": ["Home", "OEE Monitoring", "Availability"],
   "/carton-counting": ["Home", "OEE Monitoring", "Carton Counting"],
   "/carton-tracking": ["Home", "Carton Tracking", "Traceability"],
   "/scan-transactions": ["Home", "Carton Tracking", "Scan Transactions"],
 };
 
+const navItemClass =
+  "flex items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium transition-colors";
+const navItemActive = "bg-[#e65353] text-white shadow-sm";
+const navItemIdle = "text-slate-300 hover:bg-white/8 hover:text-white";
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [dashboardOpen, setDashboardOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [clock, setClock] = useState("--:--:--");
   const { theme, toggleTheme, lastUpdatedAt, includeDemo, setIncludeDemo } = useMonitoring();
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const breadcrumbs = ROUTE_TITLES[pathname] ?? ["Home", "Dashboard"];
+  const dashboardPage = DASHBOARD_NAV.find((item) => item.to === pathname);
+  const consumptionPage = CONSUMPTION_NAV.find((item) => item.to === pathname);
+  const breadcrumbs = dashboardPage
+    ? ["Home", "Dashboard", dashboardPage.label]
+    : consumptionPage
+      ? ["Home", "Carton Consumption", consumptionPage.label]
+      : (ROUTE_TITLES[pathname] ?? ["Home", "Dashboard"]);
+  const dashboardExpanded = !collapsed && dashboardOpen;
 
   useEffect(() => {
     const updateClock = () => {
@@ -63,35 +97,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(timer);
   }, []);
 
-  const renderNavGroup = (items: NavItem[], title?: string) => (
+  const renderNavLink = ({ label, to, icon: Icon }: NavItem) => (
+    <Link
+      key={to}
+      to={to}
+      activeOptions={{ exact: true, includeSearch: false }}
+      onClick={() => setMobileOpen(false)}
+      aria-label={collapsed ? label : undefined}
+      title={collapsed ? label : undefined}
+      className={cn(navItemClass, pathname === to ? navItemActive : navItemIdle)}
+    >
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      {!collapsed && <span className="truncate">{label}</span>}
+    </Link>
+  );
+
+  const renderNavGroup = (items: NavItem[], title: string) => (
     <div className="mb-3">
-      {title && !collapsed && (
+      {!collapsed && (
         <div className="px-4 py-1.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
           {title}
         </div>
       )}
-      <nav className="space-y-0.5 px-2">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const active = pathname === item.to;
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={() => setMobileOpen(false)}
-              title={collapsed ? item.label : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium transition-colors",
-                active
-                  ? "bg-[#e65353] text-white shadow-sm"
-                  : "text-slate-300 hover:bg-white/8 hover:text-white",
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
-            </Link>
-          );
-        })}
+      <nav aria-label={title} className="space-y-0.5 px-2">
+        {items.map(renderNavLink)}
       </nav>
     </div>
   );
@@ -131,8 +160,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Navigation Links */}
         <div className="flex-1 overflow-y-auto py-3">
-          {renderNavGroup(MAIN_NAV)}
+          <nav aria-label="Main navigation" className="mb-3 space-y-0.5 px-2">
+            <button
+              type="button"
+              aria-label={collapsed ? "Dashboard" : undefined}
+              aria-expanded={dashboardExpanded}
+              aria-controls="dashboard-navigation"
+              title={collapsed ? "Dashboard" : undefined}
+              onClick={() => {
+                if (collapsed) setCollapsed(false);
+                setDashboardOpen(!dashboardExpanded);
+              }}
+              className={cn(
+                navItemClass,
+                "w-full text-left",
+                dashboardPage && !dashboardExpanded ? navItemActive : navItemIdle,
+              )}
+            >
+              <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {!collapsed && (
+                <>
+                  <span className="flex-1 truncate">Dashboard</span>
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 shrink-0 transition-transform",
+                      !dashboardExpanded && "-rotate-90",
+                    )}
+                    aria-hidden="true"
+                  />
+                </>
+              )}
+            </button>
+            <div
+              id="dashboard-navigation"
+              hidden={!dashboardExpanded}
+              className="ml-5 space-y-0.5 border-l border-slate-600 pl-2"
+            >
+              {DASHBOARD_NAV.map(renderNavLink)}
+            </div>
+            {MAIN_NAV.map(renderNavLink)}
+          </nav>
           {renderNavGroup(TRACKING_NAV, "CARTON TRACKING")}
+          {renderNavGroup(CONSUMPTION_NAV, "CARTON CONSUMPTION")}
         </div>
 
         {/* Bottom Collapse Toggle */}
