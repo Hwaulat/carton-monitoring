@@ -1,11 +1,23 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { exportToCsv } from "@/lib/formatters";
+import { INITIAL_SCAN_ITEMS, INITIAL_SCAN_TRANSACTIONS } from "@/lib/mock-data";
 import { MonitoringProvider } from "@/lib/monitoring-context";
+import { buildCartonTraceability } from "@/lib/oee-engine";
 import { Route as CartonCountingRoute } from "@/routes/carton-counting";
+import { Route as CartonTrackingRoute } from "@/routes/carton-tracking";
 import { Route as ScanTransactionsRoute } from "@/routes/scan-transactions";
 
+vi.mock("@/lib/formatters", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/formatters")>()),
+  exportToCsv: vi.fn(),
+}));
+
 describe("carton scan sessions", () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.mocked(exportToCsv).mockClear();
+  });
 
   it("keeps the conveyor and event views in Carton Counting", () => {
     const CartonCounting = CartonCountingRoute.options.component!;
@@ -60,10 +72,10 @@ describe("carton scan sessions", () => {
       change("No. Mat SAP", "MAT-600");
       change("Description", "Karton 24 botol");
       change("Recipient Name", "Gudang Demo");
-      change("Lot. No", "LOT-601");
+      change("Lot No.", "LOT-601");
       change("Batch Vendor", "BATCH-601");
-      change("Quantity Used", "24");
-      change("Quantity Scan", "1");
+      change("Quantity Used", tag === "TAG101" ? "0" : "24");
+      change("Quantity Scan", tag === "TAG101" ? "2" : "1");
       change("Carton Size", "360 x 240 x 160 mm");
     }
     click("Save session");
@@ -75,7 +87,7 @@ describe("carton scan sessions", () => {
     expect(savedRow).toHaveTextContent("2");
     workspace.unmount();
 
-    render(
+    const restoredWorkspace = render(
       <MonitoringProvider>
         <ScanTransactions />
       </MonitoringProvider>,
@@ -87,5 +99,86 @@ describe("carton scan sessions", () => {
     const tags = within(screen.getByRole("dialog"));
     expect(tags.getByRole("row", { name: /TAG101/ })).toHaveTextContent(/SKU-600.*Line 01/);
     expect(tags.getByRole("row", { name: /TAG102/ })).toHaveTextContent(/SKU-601.*Line 02/);
+    expect(tags.queryByLabelText(/First Seen/)).not.toBeInTheDocument();
+    fireEvent.click(tags.getByRole("button", { name: "Close" }));
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Tag Report" }), { button: 0 });
+    fireEvent.change(screen.getByLabelText("Filter Production Line"), {
+      target: { value: "Line 01" },
+    });
+    expect(screen.getByRole("row", { name: /TAG101/ })).toBeVisible();
+    expect(screen.queryByRole("row", { name: /TAG102/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(exportToCsv).toHaveBeenLastCalledWith(
+      "scan-tag-report.csv",
+      expect.arrayContaining(["Tag ID", "Quantity Used", "Quantity Scan", "Lot No."]),
+      expect.arrayContaining([
+        expect.arrayContaining(["TAG101", "MAT-600", "SKU-600", "LOT-601", "Line 01", 0, 2]),
+      ]),
+    );
+    expect(vi.mocked(exportToCsv).mock.lastCall?.[2].flat()).not.toContain("TAG102");
+    restoredWorkspace.unmount();
+
+    const CartonTracking = CartonTrackingRoute.options.component!;
+    render(
+      <MonitoringProvider>
+        <CartonTracking />
+      </MonitoringProvider>,
+    );
+    fireEvent.change(screen.getByLabelText(/Tag ID, Carton ID/), { target: { value: "SKU-601" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(screen.getByRole("heading", { name: "Latest Tag Details" })).toBeVisible();
+    const history = screen.getByRole("row", { name: /TAG102/ });
+    expect(history).toHaveTextContent(
+      /MAT-600.*Karton 24 botol.*SKU-601.*Gudang Demo.*LOT-601.*BATCH-601.*Line 02/,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(exportToCsv).toHaveBeenLastCalledWith(
+      "carton-scan-history.csv",
+      expect.arrayContaining(["Tag ID", "Quantity Used", "Quantity Scan"]),
+      [expect.arrayContaining(["TAG102", "SKU-601", "Line 02", 24, 1])],
+    );
   }, 20_000);
+
+  it("retains each scan's quantities and the carton mapping known at the time", () => {
+    const firstTx = INITIAL_SCAN_TRANSACTIONS[0]!;
+    const firstScan = INITIAL_SCAN_ITEMS[0]!;
+    const laterTx = { ...firstTx, id: "later", savedAt: "2026-12-06T02:00:00Z" };
+    const laterScan = {
+      ...firstScan,
+      id: "later-tag",
+      transactionId: laterTx.id,
+      firstSeenAt: null,
+      details: { ...firstScan.details!, quantityUsed: 0, quantityScanned: 2, productionLine: "L2" },
+    };
+    const result = buildCartonTraceability(
+      firstScan.tagId,
+      [firstTx, laterTx],
+      [firstScan, laterScan],
+      [],
+      [],
+      [
+        {
+          tagId: firstScan.tagId,
+          cartonId: "C2",
+          mappedAt: "2026-12-06T01:00:00Z",
+          unitsPerCarton: 24,
+        },
+      ],
+    );
+
+    expect(result?.history).toMatchObject([
+      {
+        cartonId: "C2",
+        unitsPerCarton: 24,
+        details: { quantityUsed: 0, quantityScanned: 2, productionLine: "L2" },
+      },
+      {
+        cartonId: null,
+        unitsPerCarton: null,
+        details: { quantityUsed: 24, quantityScanned: 1, productionLine: "Line 01" },
+      },
+    ]);
+    expect(result?.details).toEqual(laterScan.details);
+  });
 });

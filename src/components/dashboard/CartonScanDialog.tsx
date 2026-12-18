@@ -29,7 +29,7 @@ const textFields = [
   ["description", "Description"],
   ["skuNumber", "No. SKU SAP"],
   ["recipientName", "Recipient Name"],
-  ["lotNumber", "Lot. No"],
+  ["lotNumber", "Lot No."],
   ["vendorBatch", "Batch Vendor"],
   ["productionLine", "Production Line"],
   ["cartonSize", "Carton Size"],

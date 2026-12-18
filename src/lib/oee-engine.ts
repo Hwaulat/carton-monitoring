@@ -1,3 +1,4 @@
+import { resolveScanTag } from "./scan-tag";
 import type {
   Area,
   AreaAvailabilityResult,
@@ -468,8 +469,6 @@ export function buildCartonTraceability(
 
   const primaryTagId = matchingItems[0]?.tagId;
   if (!primaryTagId) return null;
-  const mapping = mappings.find((m) => m.tagId === primaryTagId);
-
   const history: CartonTraceEvent[] = matchingItems
     .filter((i) => i.tagId === primaryTagId)
     .map((item) => {
@@ -481,10 +480,8 @@ export function buildCartonTraceability(
 
       const eventTime = item.firstSeenAt ?? tx.savedAt;
       return {
+        ...resolveScanTag(item, tx.savedAt, mappings),
         transactionId: tx.id,
-        tagId: item.tagId,
-        cartonId: item.cartonId ?? mapping?.cartonId ?? null,
-        ...(item.details && { cartonSize: item.details.cartonSize }),
         eventTime,
         syncedAt: tx.syncedAt,
         operatorNik: tx.operatorNik,
@@ -498,27 +495,23 @@ export function buildCartonTraceability(
     .sort((a, b) => new Date(b.eventTime).getTime() - new Date(a.eventTime).getTime());
 
   const latest = history[0];
+  if (!latest) return null;
   const lastScannedLocation =
-    latest && latest.checkpointName !== "Unknown"
+    latest.checkpointName !== "Unknown"
       ? `${latest.areaName} — ${latest.checkpointName}`
       : "Unknown";
 
-  const cartonId = latest?.cartonId ?? mapping?.cartonId ?? null;
-  const cartonSize =
-    latest?.cartonSize ?? mappings.find((entry) => entry.cartonId === cartonId)?.cartonSize ?? null;
-
   return {
     query,
-    tagId: primaryTagId,
-    cartonId,
-    cartonSize,
-    lastScanTime: latest?.eventTime ?? null,
+    tagId: latest.tagId,
+    cartonId: latest.cartonId,
+    details: latest.details,
+    unitsPerCarton: latest.unitsPerCarton,
+    lastScanTime: latest.eventTime,
     lastScannedLocation,
-    lastOperator: latest
-      ? latest.operatorNik
-        ? `${latest.operatorName} (${latest.operatorNik})`
-        : latest.operatorName
-      : null,
+    lastOperator: latest.operatorNik
+      ? `${latest.operatorName} (${latest.operatorNik})`
+      : latest.operatorName,
     totalScans: history.length,
     history,
   };

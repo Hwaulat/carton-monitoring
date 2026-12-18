@@ -122,6 +122,13 @@ export interface CartonTagDetails {
   cartonSize: string;
 }
 
+export interface ScanTagSnapshot {
+  tagId: string;
+  cartonId: string | null;
+  details: Partial<CartonTagDetails>;
+  unitsPerCarton: number | null;
+}
+
 export interface ScheduleInterval {
   startMs: number;
   endMs: number;
@@ -154,13 +161,10 @@ export interface TimelineSegment {
   status: ConveyorStatus;
 }
 
-export interface CartonTraceEvent {
+export interface CartonTraceEvent extends ScanTagSnapshot {
   transactionId: string;
-  tagId: string;
-  cartonId: string | null;
   eventTime: string;
   syncedAt: string | null;
-  cartonSize?: string;
   operatorNik: string;
   operatorName: string;
   checkpointId: string | null;
@@ -169,14 +173,11 @@ export interface CartonTraceEvent {
   sourceMode: ScanSourceMode;
 }
 
-export interface CartonTraceabilityResult {
+export interface CartonTraceabilityResult extends ScanTagSnapshot {
   query: string;
-  tagId: string;
-  cartonId: string | null;
-  cartonSize: string | null;
-  lastScanTime: string | null;
+  lastScanTime: string;
   lastScannedLocation: string; // "Unknown" if latest scan has no location
-  lastOperator: string | null;
+  lastOperator: string;
   totalScans: number;
   history: CartonTraceEvent[];
 }

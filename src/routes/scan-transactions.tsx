@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CartonScanDialog } from "@/components/dashboard/CartonScanDialog";
-import { CartonScanTagTable } from "@/components/dashboard/CartonScanTagTable";
 import { DataTable, type ColumnDef } from "@/components/dashboard/DataTable";
+import { scanTagColumns } from "@/components/dashboard/scan-tag-columns";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,9 +11,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { exportToCsv, formatDateTime, formatDateTimeWib } from "@/lib/formatters";
 import { useMonitoring } from "@/lib/monitoring-context";
-import type { ScanTransaction, ScanTransactionItem } from "@/lib/types";
+import { resolveScanTag } from "@/lib/scan-tag";
+import type { ScanTagSnapshot, ScanTransaction } from "@/lib/types";
 
 export const Route = createFileRoute("/scan-transactions")({
   head: () => ({ meta: [{ title: "Scan Transactions | Carton Monitoring" }] }),
@@ -21,7 +23,7 @@ export const Route = createFileRoute("/scan-transactions")({
 });
 
 type TransactionRow = ScanTransaction & { checkpoint: string; area: string; conveyor: string };
-const columns: ColumnDef<TransactionRow>[] = [
+const transactionColumns: ColumnDef<TransactionRow>[] = [
   { key: "id", label: "Transaction", accessor: (row) => row.id },
   { key: "operator", label: "Operator", accessor: (row) => row.operatorName },
   { key: "nik", label: "Operator NIK", accessor: (row) => row.operatorNik || "—" },
@@ -37,26 +39,30 @@ const columns: ColumnDef<TransactionRow>[] = [
   { key: "saved", label: "Saved at (WIB)", accessor: (row) => formatDateTimeWib(row.savedAt) },
   { key: "synced", label: "Synced at", accessor: (row) => formatDateTime(row.syncedAt) },
   { key: "source", label: "Source", accessor: (row) => row.sourceMode },
+];
+const sessionColumns: ColumnDef<TransactionRow>[] = [
+  ...transactionColumns,
   { key: "tags", label: "Unique tags", accessor: (row) => row.totalUniqueTags, align: "right" },
 ];
 
-type ScannedTagRow = ScanTransactionItem & {
-  product: string | null;
-  cartonSize: string | null;
-  unitsPerCarton: number | null;
+type ScannedTagRow = ScanTagSnapshot & {
+  id: string;
+  scannedAt: string;
+  transaction: TransactionRow;
 };
 
-const itemColumns: ColumnDef<ScannedTagRow>[] = [
-  { key: "tag", label: "Tag ID", accessor: (row) => row.tagId },
-  { key: "carton", label: "Carton ID", accessor: (row) => row.cartonId ?? "Unmapped" },
-  { key: "product", label: "Product", accessor: (row) => row.product ?? "—" },
-  { key: "size", label: "Carton Size", accessor: (row) => row.cartonSize ?? "—" },
+const reportColumns: ColumnDef<ScannedTagRow>[] = [
+  ...scanTagColumns,
   {
-    key: "quantity",
-    label: "Quantity",
-    accessor: (row) => row.unitsPerCarton ?? "—",
-    align: "right",
+    key: "scannedAt",
+    label: "Scan time (WIB)",
+    accessor: (row) => formatDateTimeWib(row.scannedAt),
   },
+  ...transactionColumns.map(({ key, label, accessor }) => ({
+    key,
+    label,
+    accessor: (row: ScannedTagRow) => accessor(row.transaction),
+  })),
 ];
 
 function ScanTransactionsPage() {
@@ -91,28 +97,22 @@ function ScanTransactionsPage() {
       };
     })
     .sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt));
-  const selected = rows.find((row) => row.id === selectedId);
-  const selectedItems = selected
-    ? transactionItems.filter((item) => item.transactionId === selected.id)
-    : [];
-  const hasCartonDetails = selectedItems.some((item) => item.details);
-  const scannedTags: ScannedTagRow[] = selected
-    ? selectedItems.map((item) => {
-        const scannedAt = Date.parse(item.firstSeenAt ?? selected.savedAt);
-        const mapping = item.cartonId
-          ? mappings.find((carton) => carton.cartonId === item.cartonId)
-          : mappings.find(
-              (carton) => carton.tagId === item.tagId && Date.parse(carton.mappedAt) <= scannedAt,
-            );
-        return {
-          ...item,
-          cartonId: item.cartonId ?? mapping?.cartonId ?? null,
-          product: mapping?.product ?? mapping?.sku ?? null,
-          cartonSize: mapping?.cartonSize ?? null,
-          unitsPerCarton: mapping?.unitsPerCarton ?? null,
-        };
-      })
-    : [];
+  const transactionsById = new Map(rows.map((row) => [row.id, row]));
+  const selected = selectedId ? transactionsById.get(selectedId) : undefined;
+  const tagReport: ScannedTagRow[] = transactionItems
+    .flatMap((item) => {
+      const transaction = transactionsById.get(item.transactionId);
+      if (!transaction) return [];
+      return [
+        {
+          ...resolveScanTag(item, transaction.savedAt, mappings),
+          id: item.id,
+          scannedAt: item.firstSeenAt ?? transaction.savedAt,
+          transaction,
+        },
+      ];
+    })
+    .sort((a, b) => Date.parse(b.scannedAt) - Date.parse(a.scannedAt));
 
   return (
     <div className="space-y-4">
@@ -142,29 +142,52 @@ function ScanTransactionsPage() {
           }}
         />
       )}
-      <DataTable
-        title="Scan Transactions"
-        data={rows}
-        columns={columns}
-        keyField={(row) => row.id}
-        renderActions={(row) => (
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={`View tags for ${row.id}`}
-            onClick={() => setSelectedId(row.id)}
-          >
-            View tags
-          </Button>
-        )}
-        onExport={(filtered) =>
-          exportToCsv(
-            "scan-transactions.csv",
-            columns.map((column) => column.label),
-            filtered.map((row) => columns.map((column) => column.accessor(row))),
-          )
-        }
-      />
+      <Tabs defaultValue="transactions">
+        <TabsList aria-label="Scan transaction views">
+          <TabsTrigger value="transactions">Transactions</TabsTrigger>
+          <TabsTrigger value="report">Tag Report</TabsTrigger>
+        </TabsList>
+        <TabsContent value="transactions">
+          <DataTable
+            title="Scan Transactions"
+            data={rows}
+            columns={sessionColumns}
+            keyField={(row) => row.id}
+            renderActions={(row) => (
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label={`View tags for ${row.id}`}
+                onClick={() => setSelectedId(row.id)}
+              >
+                View tags
+              </Button>
+            )}
+            onExport={(filtered) =>
+              exportToCsv(
+                "scan-transactions.csv",
+                sessionColumns.map((column) => column.label),
+                filtered.map((row) => sessionColumns.map((column) => column.accessor(row))),
+              )
+            }
+          />
+        </TabsContent>
+        <TabsContent value="report">
+          <DataTable
+            title="Scan Tag Report"
+            data={tagReport}
+            columns={reportColumns}
+            keyField={(row) => row.id}
+            onExport={(filtered) =>
+              exportToCsv(
+                "scan-tag-report.csv",
+                reportColumns.map((column) => column.label),
+                filtered.map((row) => reportColumns.map((column) => column.accessor(row))),
+              )
+            }
+          />
+        </TabsContent>
+      </Tabs>
       <Dialog
         open={Boolean(selected)}
         onOpenChange={(open) => {
@@ -176,26 +199,23 @@ function ScanTransactionsPage() {
             <DialogHeader>
               <DialogTitle>{selected.id}</DialogTitle>
               <DialogDescription>
-                Started {formatDateTime(selected.startedAt)} · {selected.operatorName}
-                {!hasCartonDetails && (
-                  <>
-                    <br />
-                    Quantity shows the number of product units per carton.
-                  </>
-                )}
+                Started {formatDateTimeWib(selected.startedAt)} WIB · {selected.operatorName}
               </DialogDescription>
             </DialogHeader>
             <div className="min-w-0">
-              {hasCartonDetails ? (
-                <CartonScanTagTable items={selectedItems} />
-              ) : (
-                <DataTable
-                  title="Scanned Tags"
-                  data={scannedTags}
-                  columns={itemColumns}
-                  keyField={(row) => row.id}
-                />
-              )}
+              <DataTable<ScannedTagRow>
+                title="Scanned Tags"
+                data={tagReport.filter((row) => row.transaction.id === selected.id)}
+                columns={scanTagColumns}
+                keyField={(row) => row.id}
+                onExport={(filtered) =>
+                  exportToCsv(
+                    "carton-scan-tags.csv",
+                    scanTagColumns.map((column) => column.label),
+                    filtered.map((row) => scanTagColumns.map((column) => column.accessor(row))),
+                  )
+                }
+              />
             </div>
           </DialogContent>
         )}

@@ -22,12 +22,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  formatDateTime,
-  formatDateTimeWib,
-  formatMinutesToHours,
-  formatPct,
-} from "@/lib/formatters";
+import { formatDateTimeWib, formatMinutesToHours, formatPct } from "@/lib/formatters";
 import { useMonitoring } from "@/lib/monitoring-context";
 import { getCartonCountEvents } from "@/lib/oee-engine";
 
@@ -157,7 +152,8 @@ function DashboardOverviewPage() {
   const recentTxs = useMemo(
     () =>
       transactions
-        .filter((t) => t.sourceMode === "RFID" || (includeDemo && t.sourceMode === "Demo"))
+        .filter((transaction) => includeDemo || transaction.sourceMode !== "Demo")
+        .sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt))
         .slice(0, 4),
     [transactions, includeDemo],
   );
@@ -300,7 +296,7 @@ function DashboardOverviewPage() {
         </div>
       </div>
 
-      {/* Area Summary + Recent RFID Transactions */}
+      {/* Area Summary and Recent Scan Transactions */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <div className="rounded-md border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#1c2028]">
           <div className="mb-3 flex items-center justify-between">
@@ -369,7 +365,7 @@ function DashboardOverviewPage() {
             <div className="flex items-center gap-2">
               <QrCode className="h-4 w-4 text-indigo-500" />
               <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                Recent RFID Scan Transactions
+                Recent Scan Transactions
               </h3>
             </div>
             <Link
@@ -404,7 +400,8 @@ function DashboardOverviewPage() {
                       </span>
                     </div>
                     <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      {tx.operatorName} ({tx.operatorNik}) · {cp ? cp.name : "Unknown Location"}
+                      {tx.operatorName}
+                      {tx.operatorNik && ` (${tx.operatorNik})`} · {cp?.name ?? "Unknown Location"}
                     </div>
                   </div>
                   <div className="text-right">
@@ -412,7 +409,7 @@ function DashboardOverviewPage() {
                       {tx.totalUniqueTags} tags
                     </div>
                     <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                      {formatDateTime(tx.savedAt)}
+                      {formatDateTimeWib(tx.savedAt)} WIB
                     </div>
                   </div>
                 </div>
